@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIND IT!</title>
+<style>
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #f4f7fc;
+  color: #263650;
+}
+header {
+  background: #233c62;
+  color: white;
+  padding: 25px 8%;
+}
+header h1 { margin: 0; font-size: 30px; }
+header p { margin-bottom: 0; color: #dce8fa; }
+main { max-width: 900px; margin: 35px auto; padding: 15px; }
+h2 { color: #233c62; }
+.panel {
+  background: white;
+  padding: 22px;
+  border-radius: 15px;
+  margin-bottom: 20px;
+}
+input, select, textarea, button {
+  width: 100%;
+  padding: 12px;
+  margin: 7px 0;
+  border: 1px solid #d5deeb;
+  border-radius: 8px;
+  font-size: 15px;
+}
+button {
+  background: #426ca8;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+button:hover { background: #294e83; }
+.item {
+  border: 1px solid #e0e7f0;
+  border-radius: 10px;
+  padding: 15px;
+  margin-top: 12px;
+}
+.item img { max-width: 100%; max-height: 180px; }
+.tag { color: #426ca8; font-weight: bold; }
+</style>
+</head>
+<body>
+<header>
+  <h1>FIND IT!</h1>
+  <p>잃어버린 물건과 주인을 연결합니다.</p>
+</header>
+<main>
+  <section class="panel">
+    <h2>물건 등록하기</h2>
+    <select id="type">
+      <option value="분실물">분실물 등록</option>
+      <option value="습득물">습득물 등록</option>
+    </select>
+    <input id="name" placeholder="물건 이름">
+    <input id="place" placeholder="분실 또는 발견 장소">
+    <textarea id="detail" placeholder="물건의 상세 정보"></textarea>
+    <input id="photo" type="file" accept="image/*">
+    <button onclick="addItem()">게시글 등록하기</button>
+  </section>
+
+  <section class="panel">
+    <h2>분실물 검색</h2>
+    <input id="search" placeholder="물건 이름 또는 장소 검색"
+      oninput="showItems()">
+    <div id="items"></div>
+  </section>
+</main>
+
+<script>
+let data = JSON.parse(localStorage.getItem("findItems") || "[]");
+
+function addItem() {
+  const type = document.getElementById("type").value;
+  const name = document.getElementById("name").value.trim();
+  const place = document.getElementById("place").value.trim();
+  const detail = document.getElementById("detail").value.trim();
+  const file = document.getElementById("photo").files[0];
+
+  if (!name || !place) {
+    alert("물건 이름과 장소를 입력해 주세요.");
+    return;
+  }
+
+  const save = (photo) => {
+    data.unshift({
+      type, name, place, detail, photo,
+      date: new Date().toLocaleDateString()
+    });
+    localStorage.setItem("findItems", JSON.stringify(data));
+    document.getElementById("name").value = "";
+    document.getElementById("place").value = "";
+    document.getElementById("detail").value = "";
+    document.getElementById("photo").value = "";
+    showItems();
+    alert("게시글이 등록되었습니다!");
+  };
+
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = e => save(e.target.result);
+    reader.readAsDataURL(file);
+  } else {
+    save("");
+  }
+}
+
+function showItems() {
+  const keyword = document.getElementById("search").value.toLowerCase();
+  const list = data.filter(item =>
+    (item.name + item.place).toLowerCase().includes(keyword)
+  );
+
+  document.getElementById("items").innerHTML =
+    list.map((item, index) => `
+      <div class="item">
+        <span class="tag">${item.type}</span>
+        <h3>${escapeHTML(item.name)}</h3>
+        <p>장소: ${escapeHTML(item.place)}</p>
+        <p>${escapeHTML(item.detail)}</p>
+        ${item.photo ? `<img src="${item.photo}">` : ""}
+        <small>${item.date}</small>
+        <button onclick="removeItem(${index})">게시글 삭제</button>
+      </div>
+    `).join("") || "<p>등록된 게시글이 없습니다.</p>";
+}
+
+function escapeHTML(value) {
+  return String(value).replace(/[&<>"']/g, c =>
+    ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]
+  );
+}
+
+function removeItem(index) {
+  const keyword = document.getElementById("search").value.toLowerCase();
+  const list = data.filter(item =>
+    (item.name + item.place).toLowerCase().includes(keyword)
+  );
+  const target = list[index];
+  if (!target) return;
+  data.splice(data.indexOf(target), 1);
+  localStorage.setItem("findItems", JSON.stringify(data));
+  showItems();
+}
+
+showItems();
+</script>
+</body>
+</html>
